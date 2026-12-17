@@ -1,0 +1,94 @@
+name: Build and Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: python -m pip install -r requirements-build.txt
+
+      - name: Run unit tests
+        shell: pwsh
+        run: python -m unittest discover -s tests -v
+
+      - name: Build blank Excel template
+        shell: pwsh
+        run: python tools/create_template.py
+
+      - name: Build PumpFoundation and PumpExtractor EXEs
+        shell: pwsh
+        run: |
+          python tools/build.py
+          python tools/build_extractor.py
+
+      - name: Render PDF manuals and update release ZIPs
+        shell: pwsh
+        run: |
+          python tools/render_manual.py PumpFoundation --pdf
+          python tools/render_manual.py PumpExtractor --pdf
+          python tools/build.py --package-only
+          python tools/build_extractor.py --package-only
+
+      - name: Smoke test built EXEs (without AutoCAD)
+        shell: pwsh
+        run: |
+          python -c "
+          import shutil, subprocess, tempfile
+          from pathlib import Path
+          from openpyxl import load_workbook
+
+          with tempfile.TemporaryDirectory() as tmp:
+              d = Path(tmp)
+              shutil.copy2('dist/PumpFoundation/PumpFoundation.exe', d / 'PumpFoundation.exe')
+              shutil.copy2('dist/PumpFoundation/pump-空白模板.xlsx', d / 'pump.xlsx')
+              wb = load_workbook(d / 'pump.xlsx')
+              ws = wb.active
+              ws.append(['P-101A/B', 1000, 4, 100, 240, 400, 350, 1200, 80, 160, 880, 0.1, 1.5, 100, None])
+              wb.save(d / 'pump.xlsx')
+              wb.close()
+              r = subprocess.run([str(d / 'PumpFoundation.exe'), '--check-only', '--no-dialog'], capture_output=True, text=True, encoding='utf-8')
+              print(r.stdout, r.stderr)
+              assert r.returncode == 0
+
+              r2 = subprocess.run(['dist/PumpExtractor/PumpExtractor.exe', '--help'], capture_output=True, text=True, encoding='utf-8')
+              print(r2.stdout, r2.stderr)
+              assert r2.returncode == 0
+          "
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pump-foundation-tools-win64
+          path: |
+            dist/PumpFoundation-v1.0.0-win64.zip
+            dist/PumpExtractor-v1.0.0-win64.zip
+            dist/PumpFoundation/使用说明.pdf
+            dist/PumpExtractor/使用说明.pdf
+
+      - name: Upload Release Assets on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/PumpFoundation-v1.0.0-win64.zip
+            dist/PumpExtractor-v1.0.0-win64.zip
+          generate_release_notes: true
