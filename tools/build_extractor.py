@@ -9,11 +9,14 @@ from pathlib import Path
 def package(root):
     target = root / "dist" / "PumpExtractor"
     shutil.copy2(root / "docs" / "extractor.md", target / "使用说明.md")
+    files = ["PumpExtractor.exe", "使用说明.md"]
     references = target / "参考表"
-    references.mkdir(exist_ok=True)
     for name in ("方孔尺寸.png", "螺栓孔深表.png"):
-        shutil.copy2(root / name, references / name)
-    files = ["PumpExtractor.exe", "使用说明.md", "参考表/方孔尺寸.png", "参考表/螺栓孔深表.png"]
+        src = root / name
+        if src.is_file():
+            references.mkdir(exist_ok=True)
+            shutil.copy2(src, references / name)
+            files.append(f"参考表/{name}")
     if (target / "使用说明.pdf").is_file():
         files.append("使用说明.pdf")
     verification = root / "docs" / "extractor-verification.md"

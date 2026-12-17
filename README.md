@@ -30,7 +30,7 @@
 
 前往本仓库 [Releases](../../releases) 下载对应压缩包并**解压到可写文件夹**后使用（无需安装 Python）：
 
-- `PumpExtractor-v1.0.0-win64.zip`：包含 `PumpExtractor.exe`、`参考表/`（方孔尺寸与螺栓孔深参考表）、`使用说明.pdf` / `使用说明.md`、`测试说明.md`
+- `PumpExtractor-v1.0.0-win64.zip`：包含 `PumpExtractor.exe`、`使用说明.pdf` / `使用说明.md`、`测试说明.md`（若本地根目录放有 `方孔尺寸.png` 与 `螺栓孔深表.png`，打包时也会一并收入 `参考表/`）
 - `PumpFoundation-v1.0.0-win64.zip`：包含 `PumpFoundation.exe`、`pump-空白模板.xlsx`、`pump.xlsx`、`使用说明.pdf` / `使用说明.md`
 
 ### 运行环境要求
@@ -47,7 +47,7 @@
 
 - **批量只读提取**：复制源文件到隔离缓存目录后由 AutoCAD 导出 DXF，不修改原始厂家图，并校验源文件 SHA-256。
 - **设备筛选与成组**：自动跳过 `LY` 液下泵、`AYG` 立式泵及文字标注为液下/立式的图纸；`P-05102A/B` 等同图成组位号合并为一行。
-- **查表与大值优先**：依据随包两张参考表（`方孔尺寸.png`、`螺栓孔深表.png`）由螺栓规格推导预留方孔边长与孔深；厂家图纸有明确要求时取较大值，严格满足“大于某值”约束。
+- **查表与大值优先**：依据内置的方孔尺寸与螺栓孔深对照表（`pumpextract/rules.py`）由螺栓规格推导预留方孔边长与孔深；厂家图纸有明确要求时取较大值，严格满足“大于某值”约束。
 - **重跑保护**：重新运行前自动备份旧表（`pump.backup-日期时间.xlsx`），保留已填的标高、动力系数、人工改值及备注，并用橙色高亮提示差异。
 
 ### 2. PumpFoundation（`pumpgen` / `pump_app.py`）
@@ -68,8 +68,6 @@
 ├── pumpextract/               # DWG 识别、规则查表、DXF 解析与 Excel 生成模块
 ├── pumpgen/                   # Excel 解析、几何校验、DXF 绘图与 AutoCAD COM 转换模块
 ├── templates/pump.xlsx        # 带数据校验与字段批注的空白 Excel 模板
-├── 方孔尺寸.png               # 预留方孔尺寸参考表
-├── 螺栓孔深表.png             # 预留螺栓孔深度参考表
 ├── docs/                      # 两套程序的使用说明、设计规范与测试记录
 ├── tests/                     # 单元测试与对照样本夹具（不依赖本机 AutoCAD）
 ├── tools/                     # 模板生成、PDF 手册渲染、PyInstaller 打包与验证脚本
